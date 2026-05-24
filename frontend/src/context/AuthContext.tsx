@@ -25,8 +25,11 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+const COOKIE_ACCESS  = { expires: 7,  secure: true, sameSite: 'lax' as const };
+const COOKIE_REFRESH = { expires: 30, secure: true, sameSite: 'lax' as const };
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser]     = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -42,15 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    refresh().finally(() => setLoading(false));
-  }, [refresh]);
+  useEffect(() => { refresh().finally(() => setLoading(false)); }, [refresh]);
 
   const login = async (email: string, password: string) => {
     const res = await authAPI.login(email, password);
     const { user: userData, accessToken, refreshToken } = res.data;
-    Cookies.set('accessToken', accessToken, { expires: 7, secure: true, sameSite: 'strict' });
-    Cookies.set('refreshToken', refreshToken, { expires: 30, secure: true, sameSite: 'strict' });
+    Cookies.set('accessToken', accessToken, COOKIE_ACCESS);
+    Cookies.set('refreshToken', refreshToken, COOKIE_REFRESH);
     setUser(userData);
   };
 
@@ -77,12 +78,8 @@ export function useAuth() {
 export function useRequireAuth(role?: string) {
   const { user, loading } = useAuth();
   useEffect(() => {
-    if (!loading && !user) {
-      window.location.href = '/login';
-    }
-    if (!loading && user && role && user.role !== role) {
-      window.location.href = '/dashboard';
-    }
+    if (!loading && !user) window.location.href = '/login';
+    if (!loading && user && role && user.role !== role) window.location.href = '/dashboard';
   }, [user, loading, role]);
   return { user, loading };
 }
