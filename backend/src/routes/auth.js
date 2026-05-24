@@ -5,7 +5,7 @@ const { v4: uuidv4 } = require('uuid');
 const { body, validationResult } = require('express-validator');
 const { query } = require('../db');
 const { generateTokens, authenticate } = require('../middleware/auth');
-const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/email');
+const { sendWelcomeEmail, sendVerificationEmail, sendPasswordResetEmail } = require('../services/email');
 const { auditLog } = require('../utils/audit');
 
 const validateRegister = [
@@ -48,9 +48,12 @@ router.post('/register', validateRegister, async (req, res) => {
       );
     }
 
-    // Enviar e-mail de verificação (não bloqueia se falhar)
+    // Enviar e-mails (não bloqueia se falhar)
     sendVerificationEmail(email, name, verifyToken).catch(e =>
-      console.error('Email send error:', e.message)
+      console.error('Verification email error:', e.message)
+    );
+    sendWelcomeEmail(email, name).catch(e =>
+      console.error('Welcome email error:', e.message)
     );
 
     await auditLog(user.id, 'register', 'user', user.id, req);

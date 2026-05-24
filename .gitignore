@@ -29,3 +29,9 @@ Thumbs.db
 
 # Uploads locais
 uploads/
+
+/bkp
+*_old.*
+*.zip
+/serenus-bugfixes
+.gitignore

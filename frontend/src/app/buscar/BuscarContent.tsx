@@ -1,44 +1,41 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { prosAPI } from '@/lib/api';
 
 const SPECS = ['Relaxamento','Terapêutica','Shiatsu','Hot Stone','Drenagem','Esportiva','Gestante','Reflexologia'];
 
 function StarRating({ rating }: { rating: number }) {
   const r = parseFloat(rating as any) || 0;
-  return (
-    <span className="text-amber-400 text-xs">
-      {'★'.repeat(Math.round(r))}{'☆'.repeat(5 - Math.round(r))}
-    </span>
-  );
+  return <span className="text-amber-400 text-xs">{'★'.repeat(Math.round(r))}{'☆'.repeat(5-Math.round(r))}</span>;
 }
 
 export default function BuscarContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [professionals, setProfessionals] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal]     = useState(0);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
-    search: searchParams.get('q') || '',
-    specialty: searchParams.get('especialidade') || '',
-    city: '',
+    search:       searchParams.get('q') || '',
+    specialty:    searchParams.get('especialidade') || '',
+    city:         '',
     home_service: false,
-    min_price: '',
-    max_price: '',
+    min_price:    '',
+    max_price:    '',
   });
 
   const fetchPros = useCallback(async () => {
     setLoading(true);
     try {
       const params: any = {};
-      if (filters.search) params.search = filters.search;
-      if (filters.specialty) params.specialty = filters.specialty;
-      if (filters.city) params.city = filters.city;
+      if (filters.search)       params.search       = filters.search;
+      if (filters.specialty)    params.specialty    = filters.specialty;
+      if (filters.city)         params.city         = filters.city;
       if (filters.home_service) params.home_service = 'true';
-      if (filters.min_price) params.min_price = filters.min_price;
-      if (filters.max_price) params.max_price = filters.max_price;
+      if (filters.min_price)    params.min_price    = filters.min_price;
+      if (filters.max_price)    params.max_price    = filters.max_price;
       const res = await prosAPI.list(params);
       setProfessionals(res.data.professionals || []);
       setTotal(res.data.total || 0);
@@ -49,27 +46,31 @@ export default function BuscarContent() {
     }
   }, [filters]);
 
-  useEffect(() => {
-    fetchPros();
-  }, [fetchPros]);
+  useEffect(() => { fetchPros(); }, [fetchPros]);
 
   const set = (k: string, v: any) => setFilters(f => ({ ...f, [k]: v }));
 
+  // Navega para o perfil sem perder o estado da busca
+  function goToPro(id: string) {
+    router.push(`/profissional/${id}`);
+  }
+
+  const emojis = ['🌿','💆','🧘','✨','💐','🌸'];
+
   return (
     <div className="min-h-screen" style={{ background: 'var(--cream)' }}>
-      {/* Nav */}
       <nav className="bg-white border-b px-6 h-14 flex items-center justify-between sticky top-0 z-10" style={{ borderColor: 'var(--cream3)' }}>
         <Link href="/" className="font-display text-xl font-light" style={{ color: 'var(--brown)' }}>
           Serenus<span style={{ color: 'var(--sage)' }}>.</span>
         </Link>
         <div className="flex gap-2">
-          <Link href="/login" className="btn-outline text-sm py-1.5 px-3">Entrar</Link>
+          <Link href="/login"    className="btn-outline text-sm py-1.5 px-3">Entrar</Link>
           <Link href="/register" className="btn-primary text-sm py-1.5 px-3">Cadastrar</Link>
         </div>
       </nav>
 
       <div className="max-w-7xl mx-auto px-4 py-8 flex gap-8">
-        {/* Sidebar filters */}
+        {/* Sidebar */}
         <aside className="w-64 flex-shrink-0 hidden lg:block">
           <div className="card p-5 sticky top-20">
             <h2 className="font-medium mb-4" style={{ color: 'var(--brown)' }}>Filtros</h2>
@@ -146,13 +147,14 @@ export default function BuscarContent() {
           ) : professionals.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {professionals.map(pro => (
-                <Link key={pro.id} href={`/profissional/${pro.id}`}
-                  className="card overflow-hidden hover:shadow-lg transition-all hover:-translate-y-0.5 cursor-pointer block">
+                // Usando button+onClick em vez de Link para evitar conflito de navegação com filtros ativos
+                <button key={pro.id} onClick={() => goToPro(pro.id)}
+                  className="card overflow-hidden hover:shadow-lg transition-all hover:-translate-y-0.5 cursor-pointer text-left w-full">
                   <div className="h-44 flex items-center justify-center text-6xl relative"
                     style={{ background: 'linear-gradient(135deg, var(--sage4), var(--cream3))' }}>
                     {pro.avatar_url
                       ? <img src={pro.avatar_url} alt={pro.name} className="w-full h-full object-cover" />
-                      : <span>{['🌿','💆','🧘','✨','💐','🌸'][Math.abs((pro.name?.charCodeAt(0) || 0)) % 6]}</span>
+                      : <span>{emojis[Math.abs((pro.name?.charCodeAt(0) || 0)) % emojis.length]}</span>
                     }
                     {pro.plan === 'pro' && (
                       <span className="absolute top-3 left-3 text-xs px-2 py-1 rounded-full font-medium"
@@ -180,7 +182,7 @@ export default function BuscarContent() {
                       </span>
                     </div>
                   </div>
-                </Link>
+                </button>
               ))}
             </div>
           ) : (
@@ -188,7 +190,8 @@ export default function BuscarContent() {
               <div className="text-5xl mb-4">🔍</div>
               <h3 className="font-display text-xl font-light mb-2" style={{ color: 'var(--brown)' }}>Nenhum resultado</h3>
               <p className="text-sm" style={{ color: 'var(--brown2)' }}>Tente ajustar os filtros de busca</p>
-              <button onClick={() => setFilters({ search:'', specialty:'', city:'', home_service:false, min_price:'', max_price:'' })}
+              <button
+                onClick={() => setFilters({ search:'', specialty:'', city:'', home_service:false, min_price:'', max_price:'' })}
                 className="btn-outline mt-4 text-sm">Limpar filtros</button>
             </div>
           )}

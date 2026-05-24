@@ -13,7 +13,7 @@ export default function HomePage() {
             Encontrar profissional
           </Link>
           <Link href="/login" className="btn-outline text-sm py-1.5 px-4">Entrar</Link>
-          <Link href="/register" className="btn-primary text-sm py-1.5 px-4">Cadastrar</Link>
+          <Link href="/profissional/cadastro" className="btn-primary text-sm py-1.5 px-4">Cadastrar</Link>
         </div>
       </nav>
 
